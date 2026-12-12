@@ -48,6 +48,11 @@
       "value": "on",
       "required": false
     },
+    "ANTIVIEWONCE": {
+      "description": "Auto-save view-once photos, videos and voice notes from DMs and groups to your message-yourself chat (on/off)",
+      "value": "off",
+      "required": false
+    },
     "AUTO_READ": {
       "description": "Auto read incoming messages (on/off)",
       "value": "off",

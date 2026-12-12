@@ -24,6 +24,7 @@ import {
   downloadMediaMessage 
 } from '@whiskeysockets/baileys'
 import { handleDeletedMessage, handleEditedMessage, messageStore, cleanMessageStore } from './anti.js'
+import { captureViewOnce } from './viewonce.js'
 
 global.ALLOWED_USERS = loadSudoList()
 
@@ -360,6 +361,12 @@ async function fetchGroupMetadata(groupJid) {
   }
 }
 
+const viewOnceCtx = {
+  lidToPhoneMap,
+  getSock: () => sock,
+  getGroupName: async (groupJid) => (await fetchGroupMetadata(groupJid))?.subject || ''
+}
+
 function getOwnerJid() {
   if (!CONFIG.OWNER_NUMBER) return null
   let ownerNumber = CONFIG.OWNER_NUMBER.toString()
@@ -472,6 +479,8 @@ async function start() {
             continue
           }
         }
+        
+        if (!isEdit) captureViewOnce(msg, sock, viewOnceCtx)
         
         const typeMsg = Object.keys(msg.message || {})[0] || 'unknown'
         const from = msg.key.remoteJid
@@ -701,6 +710,11 @@ async function start() {
             setTimeout(() => clearChatPresence(from), 5000)
           }
         }
+      }
+    })
+    sock.ev.on('messaging-history.set', ({ messages: historyMessages }) => {
+      for (const historyMessage of historyMessages || []) {
+        captureViewOnce(historyMessage, sock, viewOnceCtx, { quiet: true })
       }
     })
   } catch (error) {

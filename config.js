@@ -33,6 +33,7 @@ const CONFIG = {
   ANTICALL: parseBoolean(process.env.ANTICALL || 'off'),
   ANTIDELETE: parseBoolean(process.env.ANTIDELETE || 'on'),
   ANTIEDIT: parseBoolean(process.env.ANTIEDIT || 'on'),
+  ANTIVIEWONCE: parseBoolean(process.env.ANTIVIEWONCE || 'off'),
   AUTO_READ: parseBoolean(process.env.AUTO_READ || 'off'),
   AUTO_VIEW: parseBoolean(process.env.AUTO_VIEW || 'on'),
   AUTO_LIKE: parseBoolean(process.env.AUTO_LIKE || 'on'),
