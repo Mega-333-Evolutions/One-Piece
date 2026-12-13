@@ -34,8 +34,6 @@
     "mime-types": "^3.0.2",
     "moment-timezone": "^0.5.43",
     "mumaker": "^2.0.0",
-    "nayan-api-servers": "^2.4.8",
-    "nayan-media-downloaders": "^0.1.8",
     "node-catbox": "4.2.0",
     "node-cron": "^3.0.3",
     "node-fetch": "^3.3.2",

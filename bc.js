@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import CONFIG from './config.js'
+import { getTrustedMediaSource } from './utils/mediaGuard.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -132,6 +133,11 @@ export async function handleStatusReply(msg, sock, senderJid) {
       const recipientJid = senderJid
       let sendMsg
       const quotedMsgWrapper = { message: quotedMsg }
+
+      // This runs for anyone who sends "send"/"share", so don't let a crafted message
+      // make the bot download from an address that isn't WhatsApp's.
+      const quotedMedia = quotedMsg.imageMessage || quotedMsg.videoMessage || quotedMsg.stickerMessage
+      if (quotedMedia && !getTrustedMediaSource(quotedMedia)) return false
 
       if (quotedMsg.imageMessage) {
         const buffer = await downloadMediaMessage(quotedMsgWrapper, 'buffer', {}, { logger: console })

@@ -6,11 +6,13 @@ import { downloadContentFromMessage } from '@whiskeysockets/baileys';
 import { t } from '../france/translator.js';
 
 async function uploadToImgBB(filePath) {
+  const apiKey = process.env.IMGBB_API_KEY;
+  if (!apiKey) throw new Error('IMGBB_API_KEY is not set');
   const buffer = await fs.readFile(filePath);
   const form = new FormData();
   form.append('image', buffer.toString('base64'));
   
-  const { data } = await axios.post('https://api.imgbb.com/1/upload?key=8b468bac6311f8b2fd23d20e90186ac8', form, {
+  const { data } = await axios.post(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`, form, {
     headers: form.getHeaders()
   });
 
@@ -57,6 +59,11 @@ export const commands = [
     description: 'Upload quoted image to ImgBB',
     category: 'Uploader',
     execute: async ({ sock, from, msg, config }) => {
+      if (!process.env.IMGBB_API_KEY) {
+        return sock.sendMessage(from, {
+          text: '⚠️ Image uploads are off. Get a free key at api.imgbb.com and set IMGBB_API_KEY, so images go to your own ImgBB account.'
+        }, { quoted: msg });
+      }
       const quotedMsg = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
       
       if (!quotedMsg) {

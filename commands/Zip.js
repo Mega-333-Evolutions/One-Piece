@@ -79,8 +79,10 @@ export const commands = [
                 
                 archive.pipe(output);
                 
-                const directoriesToExclude = ['node_modules', '.git', 'temp', 'tmp', 'logs', 'sessions', 'backups', 'uploads', 'cache'];
-                const filesToExclude = ['.env', '*.log', '*.zip', 'session.json', 'creds.json', 'package-lock.json'];
+                // auth/ holds the WhatsApp session (creds.json and the signal keys): anyone who gets it
+                // controls the account, so it must never end up in a zip. data/ holds sudo + view-once records.
+                const directoriesToExclude = ['node_modules', '.git', 'temp', 'tmp', 'logs', 'sessions', 'backups', 'uploads', 'cache', 'auth', 'data'];
+                const filesToExclude = ['.env', '.env.*', '**/.env', '**/.env.*', '*.log', '*.zip', 'session.json', '**/creds.json', '**/session-*.json', '**/app-state-sync-*.json', '**/sender-key-*.json', '**/pre-key-*.json', 'package-lock.json'];
                 
                 archive.glob('**/*', {
                     cwd: process.cwd(),

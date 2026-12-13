@@ -220,8 +220,8 @@ export const commands = [
     aliases: ['fakehack', 'h4ck'],
     description: 'Fake hack for fun 😈',
     category: 'Fun',
-    execute: async ({ sock, from, text, msg }) => {
-      const creatorNumbers = ['254757835036', '254742063632'];
+    execute: async ({ sock, from, text, msg, config }) => {
+      const creatorNumbers = [String(config?.OWNER_NUMBER || '').replace(/\D/g, '')].filter(Boolean);
       const senderNumber = from.replace(/[^0-9]/g, '');
       
       if (creatorNumbers.includes(senderNumber)) {

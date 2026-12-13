@@ -12,7 +12,8 @@ import {
   isValidPhoneNumber,
   delay,
   MESSAGES,
-  LIMITS
+  LIMITS,
+  API_CONFIG
 } from '../france/index.js';
 import { t, translate, translateAIResponse, getUserLang } from '../france/translator.js';
 
@@ -192,7 +193,13 @@ export const commands = [
     name: 'pair',
     description: 'Generates a pairing code for a phone number.',
     category: 'General',
+    ownerOnly: true,
     execute: async ({ sock, from, text, msg }) => {
+      if (!API_CONFIG.pairing?.url) {
+        return sock.sendMessage(from, {
+          text: '⚠️ Pairing is turned off. Set PAIRING_URL to a pairing server you run or fully trust (whoever runs it gets control of the account that links to it).'
+        }, { quoted: msg });
+      }
       if (!text) {
         const msgText = await t(from, 'pair', 'noNumber');
         return sock.sendMessage(from, { text: msgText });

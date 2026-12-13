@@ -25,8 +25,12 @@
       "required": false
     },
     "SESSION": {
-      "description": "put your FLASH-MD session here",
-      "required": true
+      "description": "Your login string. Leave empty and set PAIRING_NUMBER to link with a pairing code instead. Type .session after linking to get it.",
+      "required": false
+    },
+    "PAIRING_NUMBER": {
+      "description": "Your full WhatsApp number with country code, digits only (e.g. 919876543210). Used to link with a pairing code when SESSION is empty.",
+      "required": false
     },
     "TZ": {
       "description": "Timezone",
@@ -51,6 +55,22 @@
     "ANTIVIEWONCE": {
       "description": "Auto-save view-once photos, videos and voice notes from DMs and groups to your message-yourself chat (on/off)",
       "value": "off",
+      "required": false
+    },
+    "IMGBB_API_KEY": {
+      "description": "Your own ImgBB API key for the .url command (api.imgbb.com). Leave empty to keep .url off.",
+      "required": false
+    },
+    "ACRCLOUD_ACCESS_KEY": {
+      "description": "Your own ACRCloud access key for the .shazam command. Leave empty to keep .shazam off.",
+      "required": false
+    },
+    "ACRCLOUD_ACCESS_SECRET": {
+      "description": "Your own ACRCloud access secret for the .shazam command.",
+      "required": false
+    },
+    "PAIRING_URL": {
+      "description": "Pairing server for the .pair command. Leave empty to keep .pair off (only use a server you run or fully trust).",
       "required": false
     },
     "AUTO_READ": {

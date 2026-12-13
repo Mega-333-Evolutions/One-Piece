@@ -3,6 +3,7 @@ import path from 'path'
 import moment from 'moment-timezone'
 import { downloadContentFromMessage } from '@whiskeysockets/baileys'
 import CONFIG from './config.js'
+import { getTrustedMediaSource } from './utils/mediaGuard.js'
 
 const DATA_FILE = path.join(process.cwd(), 'data', 'viewonce.json')
 
@@ -287,12 +288,17 @@ export function captureViewOnce(msg, sock, ctx = {}, { quiet = false } = {}) {
     const detected = detectViewOnce(msg.message)
     if (!detected) return false
     const { media } = detected
-    if (!media.mediaKey || !(media.directPath || media.url)) {
+    const source = getTrustedMediaSource(media)
+    if (!media.mediaKey || !source) {
       if (!quiet) {
-        log('👁️ VIEW-ONCE SKIPPED', [`Chat: ${key.remoteJid}`, 'WhatsApp did not include the media for this message, so there is nothing to download'])
+        const reason = media.mediaKey && (media.url || media.directPath)
+          ? 'its media address is not a WhatsApp address, so it was ignored'
+          : 'WhatsApp did not include the media for this message, so there is nothing to download'
+        log('👁️ VIEW-ONCE SKIPPED', [`Chat: ${key.remoteJid}`, reason])
       }
       return false
     }
+    detected.media = { ...media, url: source.url, directPath: source.directPath }
 
     const lookup = `${key.remoteJid}:${key.id}`
     let entry = index.get(lookup)

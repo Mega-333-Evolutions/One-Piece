@@ -1,5 +1,6 @@
 import now from 'performance-now';
 import { LIMITS, MESSAGES } from './config.js';
+import CONFIG from '../config.js';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
 import fs from 'fs-extra';
 import path from 'path';
@@ -120,11 +121,8 @@ export function getSenderJid(msg) {
 }
 
 export function protectOwner(jid) {
-  const protectedJIDs = [
-    '254742063632@s.whatsapp.net',
-    '254757835036@s.whatsapp.net'
-  ];
-  return protectedJIDs.includes(jid);
+  const owner = String(CONFIG.OWNER_NUMBER || '').replace(/\D/g, '');
+  return Boolean(owner) && jid === `${owner}@s.whatsapp.net`;
 }
 
 export function formatDate(dateStr) {

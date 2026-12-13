@@ -25,6 +25,7 @@ import {
 } from '@whiskeysockets/baileys'
 import { handleDeletedMessage, handleEditedMessage, messageStore, cleanMessageStore } from './anti.js'
 import { captureViewOnce } from './viewonce.js'
+import { createPairing } from './pairing.js'
 
 global.ALLOWED_USERS = loadSudoList()
 
@@ -34,11 +35,6 @@ const __dirname = path.dirname(__filename)
 let OWNER_NUMBER = null
 let OWNER_LIDS = []
 let OWNER_FULL_JID = null
-
-const DEV_NUMBERS = ['254742063632', '254757835036']
-const DEV_LIDS = ['20397286285438@lid', '41391036067990@lid']
-const DEV_PHONE_SET = new Set(DEV_NUMBERS)
-const DEV_LID_SET = new Set(DEV_LIDS)
 
 const processedMessages = new Set()
 const MESSAGE_TIMEOUT = 3000
@@ -123,24 +119,6 @@ function formatPhoneNumber(phone) {
   return cleaned.startsWith('+') ? cleaned : `+${cleaned}`
 }
 
-function isDevUser(jid) {
-  if (!jid) return false
-  
-  const cleanJid = getCleanJid(jid)
-  const phone = getPhoneFromJid(cleanJid)
-  const lid = getLidFromJid(cleanJid)
-  
-  if (phone && DEV_PHONE_SET.has(phone)) return true
-  if (lid && DEV_LID_SET.has(lid)) return true
-  
-  if (lid && lidToPhoneMap.has(lid)) {
-    const mappedPhone = lidToPhoneMap.get(lid)
-    if (DEV_PHONE_SET.has(mappedPhone)) return true
-  }
-  
-  return false
-}
-
 function formatLogMessage(type, chatJid, senderJid, senderName, body, isGroup = false, groupName = '', messageId = '', messageType = '') {
   const timestamp = moment().tz(CONFIG.TZ).format('DD/MM/YYYY HH:mm:ss')
   const logType = isGroup ? '👥 GROUP' : '👤 PRIVATE'
@@ -188,11 +166,25 @@ function logCommand(senderName, senderNumber, command, location, groupName = '')
   console.log(`└─ 📍 Location: ${location}\n`)
 }
 
+const pairing = createPairing()
+if (pairing.enabled && !pairing.valid) {
+  console.error('❌ PAIRING_NUMBER must be your full number with the country code, digits only (for example 919876543210).')
+  process.exit(1)
+}
+
 const AUTH_DIR = path.join(__dirname, 'auth')
-if (!fs.existsSync(AUTH_DIR)) {
-  fs.mkdirSync(AUTH_DIR, { recursive: true })
-  if (!CONFIG.SESSION) process.exit(1)
-  fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), Buffer.from(CONFIG.SESSION, 'base64'))
+// An empty auth folder (left by an earlier failed start) counts as no saved login.
+const hasSavedLogin = fs.existsSync(AUTH_DIR) && fs.readdirSync(AUTH_DIR).length > 0
+if (!hasSavedLogin) {
+  if (CONFIG.SESSION) {
+    fs.mkdirSync(AUTH_DIR, { recursive: true })
+    fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), Buffer.from(CONFIG.SESSION, 'base64'))
+  } else if (pairing.enabled) {
+    fs.mkdirSync(AUTH_DIR, { recursive: true })
+  } else {
+    console.error('❌ No login found. Set SESSION, or set PAIRING_NUMBER to link with a pairing code.')
+    process.exit(1)
+  }
 }
 
 const commandsDir = path.join(__dirname, 'commands')
@@ -220,7 +212,6 @@ function isAllowedUser(msg, sockUserJid) {
   
   if (msg.key?.fromMe) return true
   if (cleanSenderJid === getCleanJid(sockUserJid)) return true
-  if (isDevUser(cleanSenderJid)) return true
   
   if (senderPhone && senderPhone === OWNER_NUMBER) return true
   if (senderLid && OWNER_LIDS.includes(senderLid)) return true
@@ -244,7 +235,6 @@ function isAllowedUser(msg, sockUserJid) {
 function isAllowedCaller(callerJid) {
   if (!callerJid) return false
   const cleanCallerJid = getCleanJid(callerJid)
-  if (isDevUser(cleanCallerJid)) return true
   
   const callerPhone = getPhoneFromJid(cleanCallerJid)
   if (callerPhone && callerPhone === OWNER_NUMBER) return true
@@ -252,6 +242,21 @@ function isAllowedCaller(callerJid) {
   const callerLid = getLidFromJid(cleanCallerJid)
   if (callerLid && OWNER_LIDS.includes(callerLid)) return true
   
+  return false
+}
+
+// The owner is this account itself (anything sent from it), the number or LIDs set in
+// OWNER_NUMBER / USER_LID, and nobody else. Sudo users are NOT owners.
+function isOwnerMessage(msg, senderJid) {
+  if (msg.key?.fromMe) return true
+  
+  const cleanSenderJid = getCleanJid(senderJid)
+  const phone = cleanSenderJid?.endsWith('@s.whatsapp.net') ? getPhoneFromJid(cleanSenderJid) : null
+  const lid = getLidFromJid(cleanSenderJid)
+  const configuredOwner = String(CONFIG.OWNER_NUMBER || '').replace(/[^0-9]/g, '')
+  
+  if (phone && (phone === OWNER_NUMBER || (configuredOwner && phone === configuredOwner))) return true
+  if (lid && OWNER_LIDS.includes(lid)) return true
   return false
 }
 
@@ -378,6 +383,7 @@ function getOwnerJid() {
 async function start() {
   try {
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
+    await pairing.prepare(state, saveCreds)
     const { version } = await fetchLatestBaileysVersion()
     sock = makeWASocket({
       version,
@@ -388,8 +394,10 @@ async function start() {
       markOnlineOnConnect: false
     })
     sock.ev.on('creds.update', saveCreds)
+    pairing.watch(sock)
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
       if (connection === 'close') {
+        if (pairing.shouldGiveUp(sock)) return
         const r = new Boom(lastDisconnect?.error)?.output?.statusCode
         let reason = 'Unknown'
         if (r === DisconnectReason.connectionClosed) reason = 'Connection Closed'
@@ -608,14 +616,8 @@ async function start() {
         
         let isCommand = false
         let commandBody = body
-        let isSuperDevCommand = false
         
-        if (body.startsWith('$') && isDevUser(senderJid)) {
-          isCommand = true
-          isSuperDevCommand = true
-          commandBody = body.slice(1)
-        }
-        else if (CONFIG.PREFIXES.length > 0) {
+        if (CONFIG.PREFIXES.length > 0) {
           for (const prefix of CONFIG.PREFIXES) {
             if (body.startsWith(prefix)) {
               isCommand = true
@@ -657,6 +659,16 @@ async function start() {
           continue
         }
         
+        const isOwner = isOwnerMessage(msg, senderJid)
+        if (command.ownerOnly && !isOwner) {
+          logError('Owner-only Command', cmdName, senderJid, 'Blocked: sender is not the bot owner')
+          await sock.sendMessage(from, { text: '⛔ This command is only for the bot owner.' }, { quoted: msg })
+          if (shouldShowPresence(isGroup)) {
+            setTimeout(() => clearChatPresence(from), 5000)
+          }
+          continue
+        }
+        
         const commandKey = `${msg.key.id}_${name}`
         if (executingCommands.has(commandKey)) {
           console.log(`⏩ Command ${name} already executing for ${msg.key.id}`)
@@ -668,12 +680,7 @@ async function start() {
         
         executingCommands.add(commandKey)
         
-        if (isSuperDevCommand) {
-          console.log(`⚡ Super dev command detected from: ${senderJid}`)
-        }
-        
         const senderNumber = getSenderPhone(senderJid)
-        const isOwner = isDevUser(senderJid) || senderNumber === OWNER_NUMBER;
 
         const displayNumber = senderNumber === '120363399604046397' ? 'Unknown' : senderNumber
         logCommand(senderName, displayNumber, cmdName, isGroupChat ? groupName : 'Private Chat', groupName)

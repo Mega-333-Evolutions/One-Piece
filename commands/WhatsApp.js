@@ -32,13 +32,6 @@ const resizeImage = async (imagePath) => {
   };
 };
 
-const restrictedJIDs = [
-  "254742063632@s.whatsapp.net",
-  "254750948696@s.whatsapp.net",
-  "254757835036@s.whatsapp.net",
-  "254751284190@s.whatsapp.net"
-];
-
 function formatJid(input) {
   const cleaned = input.replace(/[^0-9]/g, '');
   return `${cleaned}@s.whatsapp.net`;

@@ -730,6 +730,7 @@ export const commands = [
     aliases: ['bc', 'cast'],
     description: 'Send a broadcast message to all groups.',
     category: 'General',
+    ownerOnly: true,
     execute: async ({ sock, from, text, msg }) => {
       const message = text;
       if (!message) {
@@ -776,6 +777,7 @@ export const commands = [
     aliases: ['newgroup', 'newgc'],
     description: 'Create a new group with users.',
     category: 'General',
+    ownerOnly: true,
     execute: async ({ sock, from, text, msg }) => {
       const args = text.trim().split(/\s+/);
       if (!args.length) {

@@ -61,7 +61,7 @@ export const commands = [
     execute: async ({ sock, from, text, msg, config }) => {
       const botName = config.BOT_NAME || 'Ultroid';
       const botVersion = config.BOT_VERSION || '3.0.0';
-      const ownerNumber = config.OWNER_NUMBER || '254742063632';
+      const ownerNumber = config.OWNER_NUMBER || (sock.user?.id || '').split(':')[0].split('@')[0];
       const ownerName = config.OWNER_NAME || 'ULTROID Owner';
       const formattedPhone = ownerNumber.replace(/\D/g, '');
       

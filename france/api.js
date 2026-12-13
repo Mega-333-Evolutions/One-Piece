@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { safeGet } from '../utils/netGuard.js';
 import { API_CONFIG, LIMITS } from './config.js';
 import getFBInfo from '@xaviabot/fb-downloader';
 import { search, download } from 'aptoide_scrapper_fixed';
@@ -8,6 +9,9 @@ import { MESSAGES } from './config.js';
 import acrcloud from 'acrcloud';
 
 export async function identifySong(buffer) {
+  if (!API_CONFIG.acrcloud.access_key || !API_CONFIG.acrcloud.access_secret) {
+    throw new Error('ACRCLOUD_ACCESS_KEY / ACRCLOUD_ACCESS_SECRET are not set');
+  }
   const acr = new acrcloud({
     host: API_CONFIG.acrcloud.host,
     access_key: API_CONFIG.acrcloud.access_key,
@@ -43,6 +47,7 @@ export async function getRandomWallpaper() {
 }
 
 export async function generatePairCode(number) {
+  if (!API_CONFIG.pairing.url) throw new Error('PAIRING_URL is not set');
   const url = `${API_CONFIG.pairing.url}?number=${encodeURIComponent(number)}`;
   const { data } = await axios.get(url, { timeout: LIMITS.pairingTimeout });
   return data?.code;
@@ -147,12 +152,11 @@ export async function emojimix(emoji1, emoji2) {
 }
 
 export async function fetchUrlContent(url) {
-  const response = await axios.get(url, {
+  // safeGet refuses private/internal addresses and re-checks every redirect.
+  return safeGet(url, {
     responseType: 'arraybuffer',
-    maxContentLength: LIMITS.maxFetchSize,
-    validateStatus: () => true
+    maxContentLength: LIMITS.maxFetchSize
   });
-  return response;
 }
 
 export async function translateText(text, toLang) {

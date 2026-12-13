@@ -1,8 +1,9 @@
 export const API_CONFIG = {
+  // Audio sent to Shazam goes to the ACRCloud project these keys belong to, so use your own.
   acrcloud: {
-    host: 'identify-us-west-2.acrcloud.com',
-    access_key: '4ee38e62e85515a47158aeb3d26fb741',
-    access_secret: 'KZd3cUQoOYSmZQn1n5ACW5XSbqGlKLhg6G8S8EvJ'
+    host: process.env.ACRCLOUD_HOST || 'identify-us-west-2.acrcloud.com',
+    access_key: process.env.ACRCLOUD_ACCESS_KEY || '',
+    access_secret: process.env.ACRCLOUD_ACCESS_SECRET || ''
   },
   advice: 'https://api.adviceslip.com/advice',
   bible: {
@@ -36,8 +37,10 @@ export const API_CONFIG = {
   noobsApi: 'https://noobs-api.top',
   npmApi: 'https://weeb-api.vercel.app',
   omdbApi: 'http://www.omdbapi.com/?apikey=742b2d09',
+  // Pairing hands a WhatsApp account link to whoever runs this server, so it is off unless
+  // you point PAIRING_URL at a pairing server you run or fully trust.
   pairing: {
-    url: 'https://fixed-sessions.onrender.com/pair',
+    url: process.env.PAIRING_URL || '',
     timeout: 30000
   },
   quotes: 'https://type.fit/api/quotes',

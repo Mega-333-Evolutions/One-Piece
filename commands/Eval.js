@@ -11,6 +11,7 @@ export const commands = [
   {
     name: 'eval2',
     category: 'User',
+    ownerOnly: true,
     description: 'Eval JavaScript (sync / async)',
     execute: async ({ sock, from, text, msg, commands, config, totalCommands }) => {
       if (!text) {

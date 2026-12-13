@@ -7,7 +7,13 @@
 **FLASH-MD-V3** is a powerful, fully customizable WhatsApp bot built with **Node.js** and the **WhatsApp Web API**. Automate tasks, manage groups, and enhance your WhatsApp experience with ease.
 ## CONNECT TO WHATSAPP:
 - **STAR REPO AND THEN** [FORK IT](https://github.com/franceking1/Flash-Md-V2/fork) 
-- **GET SESSION ID USING** [FLASH-MD SESSION](https://flashv3.onrender.com)
+- **GET SESSION ID USING** [FLASH-MD SESSION](https://flashv3.onrender.com) *(a third-party site: whoever runs it can keep a copy of your login. The pairing code option below avoids that.)*
+
+### 🔗 Link with a pairing code (no website needed)
+1. Leave `SESSION` empty and set `PAIRING_NUMBER` to your full number with the country code, digits only (for example `919876543210`).
+2. Start the bot and watch the console or logs. It prints a code like `ABCD-1234`.
+3. On that phone: **WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead**, then enter the code (it works for about 2 minutes; a new one is printed if it expires).
+4. Once linked, files are wiped on restart on some hosts. To stay logged in there, type `.session` in your *Message yourself* chat and save the string it sends you as the `SESSION` variable. After that you can remove `PAIRING_NUMBER`.
 
 
 ### 🚀 Deployment Platforms:

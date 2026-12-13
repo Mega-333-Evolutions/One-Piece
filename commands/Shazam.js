@@ -35,6 +35,11 @@ export const commands = [
     category: 'Search',
     execute: async ({ sock, from, text, msg, config }) => {
       const botName = config.BOT_NAME || 'ULTROID';
+      if (!API_CONFIG.acrcloud.access_key || !API_CONFIG.acrcloud.access_secret) {
+        return sock.sendMessage(from, {
+          text: '⚠️ Song recognition is off. Create a free ACRCloud project and set ACRCLOUD_ACCESS_KEY and ACRCLOUD_ACCESS_SECRET.'
+        }, { quoted: msg });
+      }
       const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
       
       if (!quoted || (!quoted.audioMessage && !quoted.videoMessage)) {
